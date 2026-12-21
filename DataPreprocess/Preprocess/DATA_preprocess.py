@@ -233,12 +233,18 @@ def cox_filter(feature_matrix, prognosis_matrix, gene_infor, col_use='PFI', use_
     print('feature_matrix shape:',feature_matrix.shape)
     return feature_matrix, gene_infor
 
-def discrete_time_bin(df:pd.DataFrame,endpoint:str, interval:int):
+def discrete_time_bin(df:pd.DataFrame, endpoint:str, interval:int, zero_origin:bool=False):
     '''
-    df: contain time
-    the unit of interval time shold be the same as the unit of time in df
+    Discretize continuous survival times into fixed-width bins.
+    df: DataFrame containing survival time column `endpoint`
+    interval: bin width in the same time unit as df[endpoint]
+    zero_origin: if True, anchor bins uniformly at t=0 (Bin = 1 + floor(t / interval));
+                 if False (legacy default), anchor at df[endpoint].min() per cohort.
     '''
-    df_bin=df.copy()
+    df_bin = df.copy()
+    if zero_origin:
+        df_bin[endpoint] = 1 + np.floor(df[endpoint].astype(float) / float(interval))
+        return df_bin
     maxos = df[endpoint].max()
     minos = df[endpoint].min()
     t = round((maxos - minos)/interval) + 1
